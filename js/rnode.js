@@ -63,6 +63,13 @@ class RNode {
     CMD_STAT_RSSI = 0x23;
     CMD_STAT_SNR = 0x24;
 
+    CMD_WIFI_MODE   = 0x6A
+    CMD_WIFI_SSID   = 0x6B
+    CMD_WIFI_PSK    = 0x6C
+    CMD_WIFI_CHN    = 0x6E
+    CMD_WIFI_IP     = 0x84
+    CMD_WIFI_NM     = 0x85
+
     CMD_BOARD = 0x47;
     CMD_PLATFORM = 0x48;
     CMD_MCU = 0x49;
@@ -766,6 +773,61 @@ class RNode {
         ]);
     }
 
+    async setChannel(channel) {
+        await this.sendKissCommand([
+            this.CMD_WIFI_CHN,
+            channel
+        ]);
+    }
+
+    async setSSID(ssid) {
+        // empty ssid is valid, and means "delete"
+        const encoder = new TextEncoder();
+        let data = encoder.encode(ssid);
+
+        await this.sendKissCommand([
+            this.CMD_WIFI_SSID,
+            ...data,
+            0x00
+        ]);
+    }
+
+    async setPSK(psk) {
+        // empty psk is valid, and means "delete"
+        const encoder = new TextEncoder();
+        let data = encoder.encode(psk);
+
+        await this.sendKissCommand([
+            this.CMD_WIFI_PSK,
+            ...data,
+            0x00
+        ]);
+    }
+
+    async setIP(ip) {
+        let data = ipStrToBytes(ip);
+
+        await this.sendKissCommand([
+            this.CMD_WIFI_IP,
+            ...data,
+        ]);
+    }
+
+    async setNetmask(netmask) {
+        let data = ipStrToBytes(netmask);
+
+        await this.sendKissCommand([
+            this.CMD_WIFI_NM,
+            ...data,
+        ]);
+    }
+
+    async setWifiMode(mode) {
+        await this.sendKissCommand([
+            this.CMD_WIFI_MODE,
+            mode
+        ]);
+    }
 }
 
 class ROM {
@@ -1017,4 +1079,18 @@ class ROM {
 
     }
 
+}
+
+// ipStrToBytes converts IPv4 address in string format to array of bytes
+function ipStrToBytes(ip) {
+    if (ip.length === 0) {
+        // means "delete"
+        ip = "0.0.0.0"
+    }
+    let octets = ip.split(".")
+    let data = []
+    for (const octet of octets) {
+        data.push(+octet)
+    }
+    return data;
 }
